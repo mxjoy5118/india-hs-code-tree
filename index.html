@@ -74,6 +74,9 @@ border:1px solid var(--line);border-radius:14px;padding:16px;max-height:calc(100
 .extlist div{font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
 .extlist .code{font-size:13px}
 .note{color:var(--mut);font-size:12px;margin-top:10px}
+.tabs{display:flex;gap:6px;margin:12px 0 4px;flex-wrap:wrap}
+.tabs button{padding:6px 12px;font-size:13.5px}
+.tabpage{display:none}.tabpage.on{display:block}
 mark{background:#ffe58a;padding:0 1px}
 #results .node{margin:6px 0}
 .empty{color:var(--mut);text-align:center;padding:40px 0}
@@ -214,16 +217,25 @@ function select(n){
   let addHtml='';
   if(n.code&&ADDBIS.add){const hits=ADDBIS.add.filter(a=>String(a.hs).split(',').some(h=>n.code.startsWith(h.replace(/\D/g,''))));if(hits.length)addHtml='<div class="extlist"><b>对华反倾销/反补贴提示</b>'+hits.map(a=>'<div>'+esc(a.product||'')+' '+esc(a.duty||'')+(a.valid_till?'（至 '+esc(a.valid_till)+'）':'')+'</div>').join('')+'</div>';}
   if(n.code&&ADDBIS.bis_qco){const hits=ADDBIS.bis_qco.filter(a=>String(a.hs).split(',').some(h=>h.trim()&&n.code.startsWith(h.replace(/\D/g,''))));if(hits.length)addHtml+='<div class="extlist"><b>BIS 强制认证(QCO)提示</b>'+hits.map(a=>'<div>'+esc(a.product||'')+' '+esc(a.standard||'')+'</div>').join('')+'</div>';}
-  detailEl.innerHTML='<div class="path">完整父链（类 → 章 → 品目 → 子目 → 税目）</div>'+chain
-    +(n.code?'<div class="bigcode">'+fmtCode(n.code)+'</div>':'')
-    +'<h2>'+esc(n.en)+'</h2>'
-    +(n.cn?'<div class="cnbig">'+cnTag(n)+esc(n.cn)+'</div>':'')
-    +(n.rate?'<div class="kv"><b>印度标准税率</b><span>'+esc(n.rate)+'</span></div>':'')
+  const basic='<div class="path">完整父链（类 → 章 → 品目 → 子目 → 税目）</div>'+chain
     +(n.unit?'<div class="kv"><b>计量单位</b><span>'+esc(n.unit)+'</span></div>':'')
     +(n.children.length?'<div class="kv"><b>下级条目</b><span>'+n.children.length+' 条</span></div>':'')
-    +(n.code?'<div style="margin-top:10px"><button onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+n.code+'\');this.textContent=\'已复制 '+n.code+'\'">复制编码 '+n.code+'</button></div>':'')
-    +chgHtml+polHtml+addHtml+extHtml
-    +'<div class="note">税率仅为标准 BCD，不含 SWS（BCD 的 10%）、IGST、AIDC/Cess 及减免通知实际税率；中文名为中国税则对应名称，8 位子目中印划分可能不同。</div>';
+    +'<div class="kv"><b>数据版本</b><span>印度税则截至 2026-12-31（含 Finance Act 2026）；中国对应名称为中国税则 2025 版</span></div>';
+  const match=(n.cn?'<div class="cnbig">'+cnTag(n)+esc(n.cn)+cnCode(n)+'</div>':'<div class="cnbig" style="color:#b42318">⚠ 无中国对应名称（印度特有子目）</div>')+extHtml;
+  const tax=(n.rate?'<div class="kv"><b>印度标准税率</b><span>BCD '+esc(n.rate)+'</span></div>':'<div class="kv"><b>印度标准税率</b><span>待核实</span></div>')
+    +chgHtml
+    +'<div class="note">税率仅为标准 BCD，不含 SWS（BCD 的 10%）、IGST、AIDC/Cess 及减免通知实际税率。测算用顶部「税费测算」。</div>';
+  const reg=(polHtml||'<div class="extlist"><b>ITC-HS 进口政策</b><div>无 DGFT 记录（待核实，不默认 Free）</div></div>')+addHtml
+    +'<div class="note">监管是否适用还取决于商品型号、用途、原产国及进口商身份，不能仅凭编码认定。</div>';
+  detailEl.innerHTML=(n.code?'<div class="bigcode">'+fmtCode(n.code)+'</div>':'')
+    +'<h2>'+esc(n.en)+'</h2>'
+    +(n.code?'<div style="margin-top:6px"><button onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+n.code+'\');this.textContent=\'已复制 '+n.code+'\'">复制编码 '+n.code+'</button></div>':'')
+    +'<div class="tabs"><button class="on" data-t="0">基本信息</button><button data-t="1">中印对应</button><button data-t="2">税费</button><button data-t="3">监管</button></div>'
+    +'<div class="tabpage on">'+basic+'</div><div class="tabpage">'+match+'</div><div class="tabpage">'+tax+'</div><div class="tabpage">'+reg+'</div>';
+  detailEl.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+    detailEl.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+    detailEl.querySelectorAll('.tabpage').forEach((p,i)=>p.classList.toggle('on',i===+b.dataset.t));
+  });
 
 }
 function renderRoots(){
@@ -249,6 +261,7 @@ qEl.addEventListener('input',()=>{
 });
 function search(q){
   if(!q){renderRoots();return;}
+  const _d=q.replace(/\D/g,'');if(/^[\d\s.]+$/.test(q)&&byCode[_d]&&_d.length>=6){reveal(byCode[_d]);return;}
   const ql=q.toLowerCase(),digits=q.replace(/\D/g,'');
   const isCode=/^[\d\s.]+$/.test(q)&&digits.length>=2;
   let hits=nodes.filter(n=>{
