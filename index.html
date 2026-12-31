@@ -11,14 +11,9 @@
 header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:10px 14px}
 .banner{background:#fff4e5;border:1px solid #f0c36d;color:#7a4a00;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:8px 0}
 .banner b{color:#b42318}
-#side{width:190px;flex:none;position:sticky;top:150px;margin:10px 0 10px 10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;max-height:calc(100vh - 170px);overflow:auto;font-size:13px}
-#side h3{margin:4px 0 6px;font-size:13px;color:var(--mut)}
-#side a{display:block;color:var(--ink);text-decoration:none;padding:3px 6px;border-radius:6px;cursor:pointer}
-#side a:hover{background:var(--accbg)}
-#side .ch{padding-left:16px;color:var(--mut)}
 :focus-visible{outline:2.5px solid var(--acc);outline-offset:2px}
 .tgl{width:28px!important;height:28px;line-height:28px}
-@media print{header,#side,#detail,footer,.star,.tgl{display:none!important}main{display:block}.node{break-inside:avoid;border:none}}
+@media print{header,#detail,footer,.star,.tgl{display:none!important}main{display:block}.node{break-inside:avoid;border:none}}
 h1{font-size:17px;margin:0 0 2px}h1 small{color:var(--mut);font-weight:400;font-size:12px}
 .sub{color:var(--mut);font-size:12px;margin-bottom:8px}
 .searchbar{display:flex;gap:8px;flex-wrap:wrap}
@@ -84,7 +79,7 @@ mark{background:#ffe58a;padding:0 1px}
 .empty{color:var(--mut);text-align:center;padding:40px 0}
 .star{flex:none;color:#d0d5dd;font-size:16px}.star.fav{color:#f5a623}
 footer{color:var(--mut);font-size:12px;text-align:center;padding:18px}
-@media(max-width:820px){#side{display:none}main{flex-direction:column}#detail{width:auto;position:fixed;left:0;right:0;bottom:0;top:auto;z-index:30;margin:0;border-radius:16px 16px 0 0;max-height:62vh;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
+@media(max-width:820px){main{flex-direction:column}#detail{width:auto;position:fixed;left:0;right:0;bottom:0;top:auto;z-index:30;margin:0;border-radius:16px 16px 0 0;max-height:62vh;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
 .children{margin-left:8px;padding-left:5px}}
 </style>
 </head>
@@ -104,7 +99,6 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:18px}
 </div>
 </header>
 <main>
-<nav id="side" aria-label="类章索引"></nav>
 <div id="tree" role="tree"></div>
 <aside id="detail"></aside>
 </main>
@@ -279,21 +273,6 @@ document.getElementById('btnFav').onclick=()=>{
     treeEl.appendChild(d);});
 };
 renderRoots();
-// 侧边类章索引
-(function(){
-  const side=document.getElementById('side');
-  let h='<h3>类 / 章索引</h3>';
-  roots.forEach(sec=>{
-    h+='<a data-i="'+sec.i+'"><b>'+esc(sec.code||'')+'</b> '+esc(sec.cn||sec.en)+'</a>';
-    (sec.children||[]).forEach(ch=>{h+='<a class="ch" data-i="'+ch.i+'">'+esc(ch.code)+' '+esc(ch.cn||'')+'</a>';});
-  });
-  side.innerHTML=h;
-  side.querySelectorAll('a').forEach(a=>a.onclick=()=>{
-    const n=nodes[+a.dataset.i];reveal(n);
-    const el=treeEl.querySelector('.node[data-i="'+n.i+'"]');
-    if(el)toggle(n,el,true);
-  });
-})();
 document.getElementById('btnChanged').onclick=function(){
   const hits=nodes.filter(n=>n.upd);
   treeEl.innerHTML='<div class="sub" style="padding:4px 2px">财政法案变动条目 '+hits.length+' 条（2024/2025/2026），点击定位</div>';
